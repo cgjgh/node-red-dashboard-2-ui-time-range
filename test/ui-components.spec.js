@@ -131,6 +131,37 @@ describe('RangePopover.vue', () => {
         wrapper.unmount()
         anchor.remove()
     })
+
+    it('inherits --v-theme-surface and color-scheme from anchorEl onto teleported popover', async () => {
+        const now = Date.parse('2026-12-21T18:00:00.000Z')
+        const anchor = document.createElement('div')
+        anchor.style.setProperty('--v-theme-surface', '30, 34, 42')
+        anchor.style.setProperty('color-scheme', 'dark')
+        document.body.appendChild(anchor)
+
+        const wrapper = mount(RangePopover, {
+            props: {
+                open: false,
+                anchorEl: anchor,
+                startMs: now - 3600000,
+                endMs: now,
+                presets: [{ key: '1h', label: 'Last 1 hour' }],
+                timezone: 'UTC',
+                resolvedTimezone: 'UTC'
+            }
+        })
+
+        await wrapper.setProps({ open: true })
+        await wrapper.vm.$nextTick()
+
+        const pop = document.body.querySelector('.nrdb-tr-popover')
+        assert.ok(pop, 'Popover should be teleported to body')
+        assert.equal(pop.style.getPropertyValue('--v-theme-surface').trim(), '30, 34, 42')
+        assert.equal(pop.style.getPropertyValue('color-scheme').trim(), 'dark')
+
+        wrapper.unmount()
+        anchor.remove()
+    })
 })
 
 describe('RefreshMenu.vue', () => {

@@ -4,7 +4,7 @@
             v-if="open"
             ref="popoverEl"
             class="nrdb-tr-overlay nrdb-tr-popover"
-            :style="positionStyle"
+            :style="[positionStyle, themeVars]"
             role="dialog"
             aria-label="Select time range"
             @mousedown.stop
@@ -175,7 +175,8 @@ export default {
             draftEndTime: '23:59:59',
             draftTimezone: 'local',
             presetFilter: '',
-            positionStyle: { top: '48px', left: '8px' }
+            positionStyle: { top: '48px', left: '8px' },
+            themeVars: {}
         }
     },
     computed: {
@@ -237,6 +238,7 @@ export default {
         open (isOpen) {
             if (isOpen) {
                 this.syncDraftFromProps()
+                this.syncThemeVars()
                 this.presetFilter = ''
                 this.$nextTick(() => {
                     this.updatePosition()
@@ -268,8 +270,38 @@ export default {
             this.draftEndDate = timeMath.formatDateInput(this.endMs, tz)
             this.draftEndTime = timeMath.formatTimeInput(this.endMs, tz)
         },
+        syncThemeVars () {
+            const props = [
+                '--v-theme-surface',
+                '--v-theme-background',
+                '--v-theme-on-surface',
+                '--v-theme-primary',
+                '--v-theme-on-primary',
+                '--v-theme-error',
+                '--v-theme-warning',
+                '--v-theme-success',
+                '--v-border-color',
+                '--v-border-opacity',
+                'color-scheme'
+            ]
+            const next = {}
+            const sourceEl = (this.anchorEl && typeof window !== 'undefined')
+                ? this.anchorEl
+                : (typeof document !== 'undefined' ? document.documentElement : null)
+            if (sourceEl && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+                const computed = window.getComputedStyle(sourceEl)
+                for (const prop of props) {
+                    const val = computed.getPropertyValue(prop)
+                    if (val && val.trim()) {
+                        next[prop] = val.trim()
+                    }
+                }
+            }
+            this.themeVars = next
+        },
         updatePosition () {
             if (!this.open || !this.anchorEl) return
+            this.syncThemeVars()
             const rect = this.anchorEl.getBoundingClientRect()
             const margin = 8
             const vw = window.innerWidth

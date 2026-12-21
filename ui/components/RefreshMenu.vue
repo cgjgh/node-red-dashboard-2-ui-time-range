@@ -66,7 +66,7 @@
                 v-if="menuOpen"
                 ref="menuEl"
                 class="nrdb-tr-overlay nrdb-tr-refresh-menu"
-                :style="menuStyle"
+                :style="[menuStyle, themeVars]"
                 role="menu"
                 aria-label="Auto-refresh intervals"
                 @mousedown.stop
@@ -106,7 +106,8 @@ export default {
             menuOpen: false,
             spinning: false,
             spinTimer: null,
-            menuStyle: { top: '48px', left: '8px' }
+            menuStyle: { top: '48px', left: '8px' },
+            themeVars: {}
         }
     },
     computed: {
@@ -148,6 +149,7 @@ export default {
             if (this.menuOpen) {
                 this.closeMenu()
             } else {
+                this.syncThemeVars()
                 this.menuOpen = true
                 this.$nextTick(() => {
                     this.updateMenuPosition()
@@ -168,9 +170,39 @@ export default {
             document.removeEventListener('mousedown', this.onOutsideClick, true)
             document.removeEventListener('keydown', this.onKeydown)
         },
+        syncThemeVars () {
+            const props = [
+                '--v-theme-surface',
+                '--v-theme-background',
+                '--v-theme-on-surface',
+                '--v-theme-primary',
+                '--v-theme-on-primary',
+                '--v-theme-error',
+                '--v-theme-warning',
+                '--v-theme-success',
+                '--v-border-color',
+                '--v-border-opacity',
+                'color-scheme'
+            ]
+            const next = {}
+            const sourceEl = (this.$refs.rootEl && typeof window !== 'undefined')
+                ? this.$refs.rootEl
+                : (typeof document !== 'undefined' ? document.documentElement : null)
+            if (sourceEl && typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+                const computed = window.getComputedStyle(sourceEl)
+                for (const prop of props) {
+                    const val = computed.getPropertyValue(prop)
+                    if (val && val.trim()) {
+                        next[prop] = val.trim()
+                    }
+                }
+            }
+            this.themeVars = next
+        },
         updateMenuPosition () {
             const root = this.$refs.rootEl
             if (!root) return
+            this.syncThemeVars()
             const rect = root.getBoundingClientRect()
             const menuEl = this.$refs.menuEl
             const menuW = menuEl ? menuEl.offsetWidth : 112
