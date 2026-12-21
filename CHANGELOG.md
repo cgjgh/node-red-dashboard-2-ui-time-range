@@ -2,6 +2,18 @@
 
 All notable changes to `@cgjgh/node-red-dashboard-2-ui-time-range` are documented in this file.
 
+## [0.2.0](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/compare/v0.1.0...v0.2.0) (2026-12-21)
+
+
+### Features
+
+* initial implementation of ui-time-range widget for Dashboard 2.0 ([a79ce2a](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/commit/a79ce2ae8ff8120c030abe77b84415919450c809))
+
+
+### Bug Fixes
+
+* inherit theme variables on teleported overlays and stack From/To inputs ([02af8db](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/commit/02af8dbc5306e23694533a1ba45a9d8f05d8a96f))
+
 ## [0.1.0] - 2026-12-21
 
 ### Added
