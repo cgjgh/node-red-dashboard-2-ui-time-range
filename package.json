@@ -33,7 +33,10 @@
   "scripts": {
     "build": "vite build",
     "dev": "vite build --watch",
-    "test": "node --test test/*.spec.js"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "workbench": "d2-workbench",
+    "dev:nodered": "d2-dev"
   },
   "node-red": {
     "nodes": {
@@ -53,9 +56,13 @@
     "@flowfuse/node-red-dashboard": ">=1.0.0"
   },
   "devDependencies": {
+    "@cgjgh/node-red-dashboard-2-test-kit": "github:cgjgh/node-red-dashboard-2-test-kit#main",
     "@vitejs/plugin-vue": "^5.1.0",
+    "@vue/test-utils": "^2.4.6",
+    "happy-dom": "^15.11.7",
     "vite": "^5.4.0",
     "vite-plugin-css-injected-by-js": "^3.5.2",
+    "vitest": "^2.1.8",
     "vue": "^3.4.0"
   }
 }

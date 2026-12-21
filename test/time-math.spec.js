@@ -1,8 +1,6 @@
-'use strict'
-
-const { describe, it } = require('node:test')
-const assert = require('node:assert/strict')
-const timeMath = require('../lib/time-math.js')
+import { describe, it } from 'vitest'
+import assert from 'node:assert/strict'
+import timeMath from '../lib/time-math.js'
 
 describe('time-math: durations & rolling presets', () => {
     it('parses valid durations and rejects invalid ones', () => {
