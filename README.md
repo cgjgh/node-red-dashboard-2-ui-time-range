@@ -92,12 +92,23 @@ Or install via Node-RED's **Menu → Manage Palette → Install**.
 
 > Incoming `msg.payload` updates do not re-emit downstream unless **Emit on input** is enabled, preventing accidental feedback loops. Explicit `{ action: "refresh" }` always emits.
 
+## Documentation
+
+- [Integrations & Recipes](docs/integrations.md) — PostgreSQL/TimescaleDB, InfluxDB Flux, `ui-state-timeline`, `ui-chart`, `ui-map`, `ui-media`, `authentik-auth`, and programmatic control examples
+- [Architecture](docs/architecture.md) — isomorphic `time-math.js`, 2-pass DST math, Per-Client vs. Shared ownership, `<Teleport>` fallback, and Vuetify theme tokens
+- [Changelog](CHANGELOG.md) — release history
+
 ## Development
+
+Uses [`@cgjgh/node-red-dashboard-2-test-kit`](https://github.com/cgjgh/node-red-dashboard-2-test-kit) for unit, server, bundle, Vue component, workbench, and E2E workflows:
 
 ```bash
 npm install
-npm run build   # Builds offline resources/ui-time-range.umd.js
-npm test        # Runs node:test unit, server, and bundle sanity tests
+npm run build         # Builds offline resources/ui-time-range.umd.js
+npm test              # Runs Vitest (time-math, server harness, bundle contract, Vue components)
+npm run workbench     # Opens Vite HMR 5-theme UI sandbox (d2-workbench)
+npm run dev:nodered   # Boots isolated local Node-RED (pass -- --docker for Docker backend)
+npm run test:e2e      # Runs Playwright E2E tests (requires @playwright/test + node-red)
 ```
 
 An importable sample flow is provided at `examples/demo-flow.json`.

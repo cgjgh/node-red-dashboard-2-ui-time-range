@@ -27,6 +27,8 @@
     "lib/",
     "resources/",
     "examples/",
+    "docs/",
+    "CHANGELOG.md",
     "README.md",
     "LICENSE"
   ],
