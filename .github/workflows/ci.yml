@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20, 22, 24]
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@v4
 
@@ -28,13 +28,17 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      - name: Configure GitHub token for private test-kit
+      - name: Configure GitHub HTTPS access
         env:
           TEST_KIT_TOKEN: ${{ secrets.TEST_KIT_TOKEN }}
         run: |
           if [ -n "$TEST_KIT_TOKEN" ]; then
             git config --global url."https://x-access-token:${TEST_KIT_TOKEN}@github.com/".insteadOf "https://github.com/"
             git config --global url."https://x-access-token:${TEST_KIT_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
+            git config --global url."https://x-access-token:${TEST_KIT_TOKEN}@github.com/".insteadOf "git@github.com:"
+          else
+            git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+            git config --global url."https://github.com/".insteadOf "git@github.com:"
           fi
 
       - name: Install dependencies
@@ -61,13 +65,17 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Configure GitHub token for private test-kit
+      - name: Configure GitHub HTTPS access
         env:
           TEST_KIT_TOKEN: ${{ secrets.TEST_KIT_TOKEN }}
         run: |
           if [ -n "$TEST_KIT_TOKEN" ]; then
             git config --global url."https://x-access-token:${TEST_KIT_TOKEN}@github.com/".insteadOf "https://github.com/"
             git config --global url."https://x-access-token:${TEST_KIT_TOKEN}@github.com/".insteadOf "ssh://git@github.com/"
+            git config --global url."https://x-access-token:${TEST_KIT_TOKEN}@github.com/".insteadOf "git@github.com:"
+          else
+            git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+            git config --global url."https://github.com/".insteadOf "git@github.com:"
           fi
 
       - name: Install dependencies
