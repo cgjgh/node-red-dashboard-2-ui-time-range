@@ -1,0 +1,114 @@
+# @cgjgh/node-red-dashboard-2-ui-time-range
+
+A Grafana-style time range selector and auto-refresh toolbar widget for **FlowFuse Dashboard 2.0** (`@flowfuse/node-red-dashboard`).
+
+Designed to drive time-series dashboards—`ui-state-timeline`, core `ui-chart`, `ui-map`, `ui-media`, InfluxDB, TimescaleDB, and SQL queries—with zero external runtime dependencies and 100% offline/air-gapped bundling.
+
+## Features
+
+- **Grafana-style toolbar & split popover:** Quick rolling presets (`5m`, `15m`, `1h`, `6h`, `24h`, `7d`, `30d`, custom `<N><s|m|h|d|w>`) and calendar-aligned presets (`Today`, `Yesterday`, `This week`, `Last week`, `This month`, `Last month`) alongside a dual date/time picker and interactive range-highlighting calendar.
+- **Step navigation (`«` / `»`):** Shifts the window backward/forward by its current duration and automatically converts relative windows into paused absolute ranges (matching Grafana behavior).
+- **Auto-refresh / live ticker:** Configurable interval menu (`Off`, `5s`, `10s`, `30s`, `1m`, `5m`, minimum `1000ms` floor) with pulsing live indicator and manual refresh button. Auto-pauses when viewing absolute historical ranges or closed calendar presets (`yesterday`, `lastWeek`, `lastMonth`).
+- **Per-Client (default) or Shared state:**
+  - **Per-Client:** Each browser maintains its own selection (optionally persisted via `localStorage`) and emits messages tagged with `msg._client` (preserving `user` metadata from auth plugins such as `authentik-auth`).
+  - **Shared:** Canonical state lives in Dashboard 2.0's server-side datastore and runs a single server-side refresh timer synced to all connected browsers.
+- **Dual placement:** Renders as a standard **In-Group** widget or teleports cleanly into Dashboard 2.0's top app bar (`#app-bar-actions`) in **Header Bar** mode (with automatic fallback to in-group if the target element is missing).
+- **DST-safe timezone support:** Browser Local (default), `UTC`, or any explicit IANA timezone name (e.g. `America/Chicago`, `Europe/London`, `Asia/Kolkata`), using 2-pass `Intl.DateTimeFormat` offset convergence so 23-hour spring-forward and 25-hour fall-back days resolve accurately with zero external libraries.
+- **Theme-native & offline:** All styles inject directly into `resources/ui-time-range.umd.js` using Vuetify 3 / Dashboard 2.0 CSS custom properties—adapting automatically to Light, Dark, Dracula, Nord, and Sepia themes with zero CDN calls.
+
+## Installation
+
+From your Node-RED user directory (usually `~/.node-red`):
+
+```bash
+npm install @cgjgh/node-red-dashboard-2-ui-time-range
+```
+
+Or install via Node-RED's **Menu → Manage Palette → Install**.
+
+## Node Configuration
+
+| Property | Default | Description |
+| :--- | :--- | :--- |
+| **Group** | *(required)* | Parent `ui-group` node. |
+| **Label** | `""` | Optional toolbar prefix and `aria-label`. |
+| **Topic** | `""` | Optional `msg.topic` attached to outgoing messages. |
+| **Placement** | `group` | `group` (in-group toolbar) or `header` (teleport to `#app-bar-actions`). |
+| **State Scope** | `client` | `client` (Per-Client via `msg._client`) or `shared` (datastore + single server timer). |
+| **Persist client state** | `true` | Restores Per-Client selection from `localStorage` (`nrdb2-time-range:<id>`). |
+| **Emit on connect** | `true` | Immediately emits `trigger: "init"` when a client opens/refreshes the page. |
+| **Emit on input** | `false` | Controls whether incoming `msg.payload` state changes re-emit downstream (`{ action: "refresh" }` always emits). |
+| **Default Range** | `1h` | Initial preset when no saved state exists. |
+| **Default Refresh** | `0` (Off) | Initial refresh interval in ms (`>= 1000` when active). |
+| **Intervals (ms)** | `0, 5000, 10000, 30000, 60000, 300000` | Comma-separated intervals or durations shown in the refresh menu. |
+| **Timezone** | `local` | `local` (browser local), `UTC`, or an explicit IANA zone. |
+| **Allow TZ switch** | `true` | Shows the timezone selector inside the popover. |
+| **Week Starts** | `1` (Monday) | `1` (Monday) or `0` (Sunday) for week presets and calendar headers. |
+| **Max Range** | `""` (unlimited) | Optional maximum span (e.g. `30d`, `90d`) enforced client- and server-side. |
+| **Disallow Future** | `true` | Prevents picking or stepping past `now`. |
+| **Quick Presets** | Grafana defaults | Editable list of `{ key, label }` entries. |
+
+## Output Message (`msg.payload`)
+
+```json
+{
+  "start": 1766334000000,
+  "end": 1766337600000,
+  "startISO": "2026-12-21T16:00:00.000Z",
+  "endISO": "2026-12-21T17:00:00.000Z",
+  "startLocal": "2026-12-21T10:00:00-06:00",
+  "endLocal": "2026-12-21T11:00:00-06:00",
+  "durationMs": 3600000,
+  "mode": "relative",
+  "preset": "1h",
+  "label": "Last 1 hour",
+  "timezone": "America/Chicago",
+  "offset": "-06:00",
+  "refreshInterval": 10000,
+  "live": true,
+  "trigger": "user"
+}
+```
+
+`trigger` is one of `"init" | "user" | "step" | "refresh" | "input"`.
+
+## Input Messages
+
+- **Preset shorthand:** `msg.payload = "24h"` or `"today"`.
+- **Control object:**
+  ```json
+  {
+    "preset": "6h",
+    "start": 1766334000000,
+    "end": 1766337600000,
+    "refreshInterval": 30000,
+    "timezone": "UTC",
+    "action": "refresh"
+  }
+  ```
+  Supported `action` values: `"refresh"`, `"stepBack"`, `"stepForward"`.
+- **`msg.enabled`:** Boolean. Disables toolbar controls and pauses active auto-refresh when `false`.
+- **`msg.ui_update`:** Dynamically overrides `label`, `presets`, `refreshIntervals`, `timezone`, `maxRange`, `disallowFuture`, or `placement`.
+
+> Incoming `msg.payload` updates do not re-emit downstream unless **Emit on input** is enabled, preventing accidental feedback loops. Explicit `{ action: "refresh" }` always emits.
+
+## Development
+
+```bash
+npm install
+npm run build   # Builds offline resources/ui-time-range.umd.js
+npm test        # Runs node:test unit, server, and bundle sanity tests
+```
+
+An importable sample flow is provided at `examples/demo-flow.json`.
+
+## Manual Verification Checklist
+
+- [ ] **Header Bar mode:** Set Placement to `header` and verify toolbar teleports into `#app-bar-actions` with zero leftover group height; verify graceful fallback to in-group rendering if `#app-bar-actions` is removed.
+- [ ] **Responsive layout:** Resize viewport below `640px` and confirm the popover stacks vertically without horizontal overflow and remains touch-friendly.
+- [ ] **Per-Client persistence:** Select a range & refresh interval in Per-Client mode, reload the page, and confirm restoration from `localStorage`.
+- [ ] **Built-in themes:** Verify legibility, border contrast, active/hover states, and native date/time inputs across **Light, Dark, Dracula, Nord, and Sepia**.
+
+## License
+
+Apache-2.0

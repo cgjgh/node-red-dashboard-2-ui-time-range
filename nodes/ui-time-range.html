@@ -1,0 +1,418 @@
+<script type="text/javascript">
+    (function () {
+        const DEFAULT_PRESETS = [
+            { key: '5m', label: 'Last 5 minutes' },
+            { key: '15m', label: 'Last 15 minutes' },
+            { key: '30m', label: 'Last 30 minutes' },
+            { key: '1h', label: 'Last 1 hour' },
+            { key: '3h', label: 'Last 3 hours' },
+            { key: '6h', label: 'Last 6 hours' },
+            { key: '12h', label: 'Last 12 hours' },
+            { key: '24h', label: 'Last 24 hours' },
+            { key: '2d', label: 'Last 2 days' },
+            { key: '7d', label: 'Last 7 days' },
+            { key: '30d', label: 'Last 30 days' },
+            { key: 'today', label: 'Today' },
+            { key: 'yesterday', label: 'Yesterday' },
+            { key: 'thisWeek', label: 'This week' },
+            { key: 'lastWeek', label: 'Last week' },
+            { key: 'thisMonth', label: 'This month' },
+            { key: 'lastMonth', label: 'Last month' }
+        ]
+
+        const DEFAULT_REFRESH_LIST = '0, 5000, 10000, 30000, 60000, 300000'
+
+        function formatIntervalList (val) {
+            if (Array.isArray(val)) return val.join(', ')
+            if (typeof val === 'string' && val.trim()) return val
+            return DEFAULT_REFRESH_LIST
+        }
+
+        function parseIntervalList (str) {
+            if (!str || !String(str).trim()) return [0, 5000, 10000, 30000, 60000, 300000]
+            return String(str)
+                .split(',')
+                .map(function (item) {
+                    const s = item.trim().toLowerCase()
+                    if (!s) return null
+                    if (s === 'off' || s === '0') return 0
+                    const num = Number(s)
+                    if (Number.isFinite(num) && num >= 0) return num
+                    const match = /^(\d+)(ms|s|m|h|d|w)$/.exec(s)
+                    if (!match) return null
+                    const mult = { ms: 1, s: 1000, m: 60000, h: 3600000, d: 86400000, w: 604800000 }
+                    return Number(match[1]) * mult[match[2]]
+                })
+                .filter(function (v) { return v !== null })
+        }
+
+        function addPresetRow (listEl, item) {
+            listEl.editableList('addItem', {
+                key: item && item.key ? item.key : '',
+                label: item && item.label ? item.label : ''
+            })
+        }
+
+        RED.nodes.registerType('ui-time-range', {
+            category: RED._('@flowfuse/node-red-dashboard/ui-base:ui-base.label.category'),
+            color: '#4F46E5',
+            defaults: {
+                group: { type: 'ui-group', required: true },
+                name: { value: '' },
+                label: { value: '' },
+                topic: { value: '' },
+                order: { value: 0 },
+                width: {
+                    value: 0,
+                    validate: function (v) {
+                        const width = v || 0
+                        const currentGroup = $('#node-input-group').val() || this.group
+                        const groupNode = RED.nodes.node(currentGroup)
+                        const valid = !groupNode || +width <= +groupNode.width
+                        $('#node-input-size').toggleClass('input-error', !valid)
+                        return valid
+                    }
+                },
+                height: { value: 0 },
+                placement: { value: 'group' },
+                stateScope: { value: 'client' },
+                persistClientState: { value: true },
+                emitOnConnect: { value: true },
+                emitOnInput: { value: false },
+                defaultPreset: { value: '1h', required: true },
+                presets: { value: DEFAULT_PRESETS },
+                defaultRefresh: { value: 0 },
+                refreshIntervals: { value: [0, 5000, 10000, 30000, 60000, 300000] },
+                timezone: { value: 'local' },
+                allowTimezoneSwitch: { value: true },
+                weekStart: { value: 1 },
+                maxRange: { value: '' },
+                disallowFuture: { value: true },
+                className: { value: '' }
+            },
+            inputs: 1,
+            outputs: 1,
+            icon: 'font-awesome/fa-clock-o',
+            paletteLabel: 'time range',
+            label: function () {
+                return this.name || this.label || 'time range'
+            },
+            oneditprepare: function () {
+                const node = this
+
+                $('#node-input-size').elementSizer({
+                    width: '#node-input-width',
+                    height: '#node-input-height',
+                    group: '#node-input-group'
+                })
+
+                // State scope toggle for persistClientState visibility
+                function syncScopeVisibility () {
+                    const isClient = $('#node-input-stateScope').val() !== 'shared'
+                    $('#row-persist-client-state').toggle(isClient)
+                }
+                $('#node-input-stateScope').on('change', syncScopeVisibility)
+                syncScopeVisibility()
+
+                // Timezone mode helper
+                const tzModeEl = $('#node-input-timezone-mode')
+                const tzCustomRow = $('#row-timezone-custom')
+                const tzCustomEl = $('#node-input-timezone-custom')
+                const currentTz = node.timezone || 'local'
+                if (currentTz === 'local') {
+                    tzModeEl.val('local')
+                    tzCustomEl.val('')
+                } else if (currentTz === 'UTC') {
+                    tzModeEl.val('UTC')
+                    tzCustomEl.val('')
+                } else {
+                    tzModeEl.val('custom')
+                    tzCustomEl.val(currentTz)
+                }
+                function syncTzVisibility () {
+                    tzCustomRow.toggle(tzModeEl.val() === 'custom')
+                }
+                tzModeEl.on('change', syncTzVisibility)
+                syncTzVisibility()
+
+                // Refresh intervals text input
+                $('#node-input-refreshIntervals-str').val(formatIntervalList(node.refreshIntervals))
+
+                // Default refresh dropdown
+                const defaultRefreshVal = Number(node.defaultRefresh) || 0
+                $('#node-input-defaultRefresh').val(String(defaultRefreshVal))
+
+                // Editable presets list
+                const listEl = $('#node-input-presets-list').editableList({
+                    addItem: function (container, _i, data) {
+                        container.css({
+                            overflow: 'hidden',
+                            whiteSpace: 'nowrap',
+                            display: 'flex',
+                            gap: '8px',
+                            alignItems: 'center'
+                        })
+                        const keyInput = $('<input/>', {
+                            class: 'preset-key',
+                            type: 'text',
+                            placeholder: 'e.g. 1h, today',
+                            style: 'width: 38%;'
+                        }).val(data.key || '').appendTo(container)
+
+                        $('<input/>', {
+                            class: 'preset-label',
+                            type: 'text',
+                            placeholder: 'Display label',
+                            style: 'width: 60%;'
+                        }).val(data.label || '').appendTo(container)
+
+                        keyInput.attr('aria-label', 'Preset key')
+                    },
+                    removable: true,
+                    sortable: true,
+                    height: 200
+                })
+
+                const existingPresets = (Array.isArray(node.presets) && node.presets.length > 0)
+                    ? node.presets
+                    : DEFAULT_PRESETS
+                existingPresets.forEach(function (item) {
+                    addPresetRow(listEl, item)
+                })
+
+                $('#btn-reset-presets').on('click', function () {
+                    listEl.editableList('empty')
+                    DEFAULT_PRESETS.forEach(function (item) {
+                        addPresetRow(listEl, item)
+                    })
+                })
+            },
+            oneditsave: function () {
+                const node = this
+
+                // Save timezone
+                const tzMode = $('#node-input-timezone-mode').val()
+                if (tzMode === 'custom') {
+                    node.timezone = ($('#node-input-timezone-custom').val() || '').trim() || 'local'
+                } else {
+                    node.timezone = tzMode
+                }
+
+                // Save refresh intervals
+                const parsedIntervals = parseIntervalList($('#node-input-refreshIntervals-str').val())
+                node.refreshIntervals = parsedIntervals.length > 0
+                    ? parsedIntervals
+                    : [0, 5000, 10000, 30000, 60000, 300000]
+
+                node.defaultRefresh = Number($('#node-input-defaultRefresh').val()) || 0
+                node.weekStart = Number($('#node-input-weekStart').val()) === 0 ? 0 : 1
+
+                // Save presets
+                const presets = []
+                $('#node-input-presets-list').editableList('items').each(function () {
+                    const key = $(this).find('.preset-key').val().trim()
+                    const label = $(this).find('.preset-label').val().trim()
+                    if (key) {
+                        presets.push({ key, label: label || key })
+                    }
+                })
+                node.presets = presets.length > 0 ? presets : DEFAULT_PRESETS.map(function (p) { return { ...p } })
+            }
+        })
+    })()
+</script>
+
+<script type="text/html" data-template-name="ui-time-range">
+    <div class="form-row">
+        <label for="node-input-group"><i class="fa fa-table"></i> Group</label>
+        <input type="text" id="node-input-group">
+    </div>
+    <div class="form-row">
+        <label><i class="fa fa-object-group"></i> Size</label>
+        <input type="hidden" id="node-input-width">
+        <input type="hidden" id="node-input-height">
+        <button class="editor-button" id="node-input-size"></button>
+    </div>
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name">
+    </div>
+    <div class="form-row">
+        <label for="node-input-label"><i class="fa fa-i-cursor"></i> Label</label>
+        <input type="text" id="node-input-label" placeholder="Optional toolbar label">
+    </div>
+    <div class="form-row">
+        <label for="node-input-topic"><i class="fa fa-tasks"></i> Topic</label>
+        <input type="text" id="node-input-topic" placeholder="Optional msg.topic">
+    </div>
+
+    <hr>
+    <div class="form-row">
+        <label for="node-input-placement"><i class="fa fa-window-maximize"></i> Placement</label>
+        <select id="node-input-placement" style="width: 70%;">
+            <option value="group">In Group (standard widget)</option>
+            <option value="header">Header Bar (teleport to #app-bar-actions)</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-stateScope"><i class="fa fa-users"></i> State Scope</label>
+        <select id="node-input-stateScope" style="width: 70%;">
+            <option value="client">Per-Client (isolated via msg._client)</option>
+            <option value="shared">Shared (synced across all browsers)</option>
+        </select>
+    </div>
+    <div class="form-row" id="row-persist-client-state">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-persistClientState" style="display:inline-block; width:auto; vertical-align:top;">
+        <label for="node-input-persistClientState" style="width:auto;"> Persist client selection in localStorage</label>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-emitOnConnect" style="display:inline-block; width:auto; vertical-align:top;">
+        <label for="node-input-emitOnConnect" style="width:auto;"> Emit initial range when a client connects</label>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-emitOnInput" style="display:inline-block; width:auto; vertical-align:top;">
+        <label for="node-input-emitOnInput" style="width:auto;"> Emit downstream on incoming msg.payload updates</label>
+    </div>
+
+    <hr>
+    <div class="form-row">
+        <label for="node-input-defaultPreset"><i class="fa fa-clock-o"></i> Default Range</label>
+        <input type="text" id="node-input-defaultPreset" placeholder="e.g. 1h, 24h, today">
+    </div>
+    <div class="form-row">
+        <label for="node-input-defaultRefresh"><i class="fa fa-refresh"></i> Default Refresh</label>
+        <select id="node-input-defaultRefresh" style="width: 70%;">
+            <option value="0">Off</option>
+            <option value="1000">1s</option>
+            <option value="5000">5s</option>
+            <option value="10000">10s</option>
+            <option value="30000">30s</option>
+            <option value="60000">1m</option>
+            <option value="300000">5m</option>
+            <option value="900000">15m</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-refreshIntervals-str"><i class="fa fa-list"></i> Intervals (ms)</label>
+        <input type="text" id="node-input-refreshIntervals-str" placeholder="0, 5000, 10000, 30000, 60000, 300000">
+    </div>
+    <div class="form-row">
+        <label for="node-input-timezone-mode"><i class="fa fa-globe"></i> Timezone</label>
+        <select id="node-input-timezone-mode" style="width: 70%;">
+            <option value="local">Browser Local</option>
+            <option value="UTC">UTC</option>
+            <option value="custom">Custom IANA Timezone</option>
+        </select>
+    </div>
+    <div class="form-row" id="row-timezone-custom">
+        <label for="node-input-timezone-custom">IANA Zone</label>
+        <input type="text" id="node-input-timezone-custom" list="nrdb-tr-tz-datalist" placeholder="e.g. America/Chicago">
+        <datalist id="nrdb-tr-tz-datalist">
+            <option value="UTC"></option>
+            <option value="America/New_York"></option>
+            <option value="America/Chicago"></option>
+            <option value="America/Denver"></option>
+            <option value="America/Los_Angeles"></option>
+            <option value="America/Sao_Paulo"></option>
+            <option value="Europe/London"></option>
+            <option value="Europe/Paris"></option>
+            <option value="Europe/Berlin"></option>
+            <option value="Europe/Stockholm"></option>
+            <option value="Asia/Dubai"></option>
+            <option value="Asia/Kolkata"></option>
+            <option value="Asia/Singapore"></option>
+            <option value="Asia/Shanghai"></option>
+            <option value="Asia/Tokyo"></option>
+            <option value="Australia/Sydney"></option>
+            <option value="Pacific/Auckland"></option>
+        </datalist>
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-allowTimezoneSwitch" style="display:inline-block; width:auto; vertical-align:top;">
+        <label for="node-input-allowTimezoneSwitch" style="width:auto;"> Allow users to switch timezone in popover</label>
+    </div>
+    <div class="form-row">
+        <label for="node-input-weekStart"><i class="fa fa-calendar"></i> Week Starts</label>
+        <select id="node-input-weekStart" style="width: 70%;">
+            <option value="1">Monday</option>
+            <option value="0">Sunday</option>
+        </select>
+    </div>
+
+    <hr>
+    <div class="form-row">
+        <label for="node-input-maxRange"><i class="fa fa-shield"></i> Max Range</label>
+        <input type="text" id="node-input-maxRange" placeholder="e.g. 30d, 90d — leave blank for unlimited">
+    </div>
+    <div class="form-row">
+        <label>&nbsp;</label>
+        <input type="checkbox" id="node-input-disallowFuture" style="display:inline-block; width:auto; vertical-align:top;">
+        <label for="node-input-disallowFuture" style="width:auto;"> Disallow future dates</label>
+    </div>
+
+    <div class="form-row" style="margin-top: 12px;">
+        <label style="width: auto;"><i class="fa fa-list-ul"></i> Quick Presets</label>
+        <button type="button" id="btn-reset-presets" class="red-ui-button red-ui-button-small" style="float: right;">
+            Reset Defaults
+        </button>
+    </div>
+    <div class="form-row node-input-presets-container-row">
+        <ol id="node-input-presets-list"></ol>
+    </div>
+
+    <div class="form-row">
+        <label for="node-input-className"><i class="fa fa-code"></i> Class</label>
+        <input type="text" id="node-input-className" placeholder="Optional CSS class">
+    </div>
+</script>
+
+<script type="text/html" data-help-name="ui-time-range">
+    <p>A Grafana-style time range selector and auto-refresh toolbar widget for <strong>FlowFuse Dashboard 2.0</strong>.</p>
+
+    <h3>Output Message</h3>
+    <p>Emits a normalized time-window object in <code>msg.payload</code>:</p>
+    <pre>{
+  start: 1766334000000,
+  end: 1766337600000,
+  startISO: "2026-12-21T16:00:00.000Z",
+  endISO: "2026-12-21T17:00:00.000Z",
+  startLocal: "2026-12-21T10:00:00-06:00",
+  endLocal: "2026-12-21T11:00:00-06:00",
+  durationMs: 3600000,
+  mode: "relative",
+  preset: "1h",
+  label: "Last 1 hour",
+  timezone: "America/Chicago",
+  offset: "-06:00",
+  refreshInterval: 10000,
+  live: true,
+  trigger: "user"
+}</pre>
+    <p><code>trigger</code> is one of <code>"init"</code>, <code>"user"</code>, <code>"step"</code>, <code>"refresh"</code>, or <code>"input"</code>.</p>
+
+    <h3>Input Messages</h3>
+    <dl class="message-properties">
+        <dt>payload <span class="property-type">string | object</span></dt>
+        <dd>Preset shorthand (e.g. <code>"24h"</code>, <code>"today"</code>) or control object
+            <code>{ preset?, start?, end?, refreshInterval?, timezone?, action?: "refresh" | "stepBack" | "stepForward" }</code>.
+            Incoming state updates do not re-emit unless <em>Emit downstream on incoming msg.payload updates</em> is enabled, except <code>{ action: "refresh" }</code> which always emits.</dd>
+        <dt>enabled <span class="property-type">boolean</span></dt>
+        <dd>Enables or disables toolbar controls and pauses active auto-refresh when <code>false</code>.</dd>
+        <dt>ui_update <span class="property-type">object</span></dt>
+        <dd>Dynamically updates <code>label</code>, <code>presets</code>, <code>refreshIntervals</code>, <code>timezone</code>, <code>maxRange</code>, <code>disallowFuture</code>, or <code>placement</code>.</dd>
+    </dl>
+
+    <h3>State Scope</h3>
+    <ul>
+        <li><strong>Per-Client (default):</strong> Each browser maintains its own range and refresh timer (optionally persisted in <code>localStorage</code>). Outgoing messages carry <code>msg._client</code>.</li>
+        <li><strong>Shared:</strong> Server stores canonical state in the Dashboard 2.0 datastore and manages a single refresh timer shared by all connected clients.</li>
+    </ul>
+
+    <h3>Placement &amp; Timezones</h3>
+    <p><strong>Header Bar</strong> mode teleports the toolbar into <code>#app-bar-actions</code> in Dashboard 2.0's top app bar, falling back gracefully to standard in-group rendering if unavailable.</p>
+    <p>Calendar presets (<code>today</code>, <code>yesterday</code>, <code>thisWeek</code>, <code>lastWeek</code>, <code>thisMonth</code>, <code>lastMonth</code>) use DST-safe <code>Intl.DateTimeFormat</code> resolution for the active timezone. Rolling presets follow <code>&lt;N&gt;&lt;s|m|h|d|w&gt;</code> (e.g. <code>15m</code>, <code>45m</code>, <code>6h</code>, <code>7d</code>).</p>
+</script>

@@ -1,0 +1,61 @@
+{
+  "name": "@cgjgh/node-red-dashboard-2-ui-time-range",
+  "version": "0.1.0",
+  "description": "A Grafana-style time range selector and auto-refresh toolbar widget for FlowFuse Dashboard 2.0",
+  "license": "Apache-2.0",
+  "author": "cgjgh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cgjgh/node-red-dashboard-2-ui-time-range.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/issues"
+  },
+  "homepage": "https://github.com/cgjgh/node-red-dashboard-2-ui-time-range#readme",
+  "keywords": [
+    "node-red",
+    "node-red-dashboard-2",
+    "flowfuse-dashboard",
+    "dashboard",
+    "time-range",
+    "date-picker",
+    "grafana",
+    "widget"
+  ],
+  "files": [
+    "nodes/",
+    "lib/",
+    "resources/",
+    "examples/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch",
+    "test": "node --test test/*.spec.js"
+  },
+  "node-red": {
+    "nodes": {
+      "ui-time-range": "nodes/ui-time-range.js"
+    }
+  },
+  "node-red-dashboard-2": {
+    "version": "1.0.0",
+    "widgets": {
+      "ui-time-range": {
+        "output": "ui-time-range.umd.js",
+        "component": "UITimeRange"
+      }
+    }
+  },
+  "peerDependencies": {
+    "@flowfuse/node-red-dashboard": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.0",
+    "vite": "^5.4.0",
+    "vite-plugin-css-injected-by-js": "^3.5.2",
+    "vue": "^3.4.0"
+  }
+}
