@@ -2,6 +2,13 @@
 
 All notable changes to `@cgjgh/node-red-dashboard-2-ui-time-range` are documented in this file.
 
+## [0.2.3](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/compare/v0.2.2...v0.2.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* align Node-RED palette color with FlowFuse Dashboard 2.0 conventions ([edcf5eb](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/commit/edcf5eb5bfc7412c1228a25d8336004238838899))
+
 ## [0.2.2](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/compare/v0.2.1...v0.2.2) (2026-12-22)
 
 
