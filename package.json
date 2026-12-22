@@ -1,6 +1,6 @@
 {
   "name": "@cgjgh/node-red-dashboard-2-ui-time-range",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A Grafana-style time range selector and auto-refresh toolbar widget for FlowFuse Dashboard 2.0",
   "license": "Apache-2.0",
   "author": "cgjgh",
