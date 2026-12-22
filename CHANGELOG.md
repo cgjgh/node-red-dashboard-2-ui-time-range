@@ -2,6 +2,13 @@
 
 All notable changes to `@cgjgh/node-red-dashboard-2-ui-time-range` are documented in this file.
 
+## [0.2.1](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/compare/v0.2.0...v0.2.1) (2026-12-22)
+
+
+### Miscellaneous Chores
+
+* publish README previews to npm ([f638d4c](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/commit/f638d4ca5a52169f568daffbfb72ff2c92ab3c3c))
+
 ## [0.2.0](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
