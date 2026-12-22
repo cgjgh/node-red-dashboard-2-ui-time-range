@@ -29,7 +29,7 @@ Teleported directly into Dashboard 2.0's `#app-bar-actions` slot with the auto-r
 - **Step navigation (`«` / `»`):** Shifts the window backward/forward by its current duration and automatically converts relative windows into paused absolute ranges (matching Grafana behavior).
 - **Auto-refresh / live ticker:** Configurable interval menu (`Off`, `5s`, `10s`, `30s`, `1m`, `5m`, minimum `1000ms` floor) with pulsing live indicator and manual refresh button. Auto-pauses when viewing absolute historical ranges or closed calendar presets (`yesterday`, `lastWeek`, `lastMonth`).
 - **Per-Client (default) or Shared state:**
-  - **Per-Client:** Each browser maintains its own selection (optionally persisted via `localStorage`) and emits messages tagged with `msg._client` (preserving `user` metadata from auth plugins such as `authentik-auth`).
+  - **Per-Client:** Each browser maintains its own selection (optionally persisted via `localStorage`) and emits messages tagged with `msg._client` (preserving `user` metadata from auth plugins such as [NR Connect](https://nr-connect.com/) or `authentik-auth`).
   - **Shared:** Canonical state lives in Dashboard 2.0's server-side datastore and runs a single server-side refresh timer synced to all connected browsers.
 - **Dual placement:** Renders as a standard **In-Group** widget or teleports cleanly into Dashboard 2.0's top app bar (`#app-bar-actions`) in **Header Bar** mode (with automatic fallback to in-group if the target element is missing).
 - **DST-safe timezone support:** Browser Local (default), `UTC`, or any explicit IANA timezone name (e.g. `America/Chicago`, `Europe/London`, `Asia/Kolkata`), using 2-pass `Intl.DateTimeFormat` offset convergence so 23-hour spring-forward and 25-hour fall-back days resolve accurately with zero external libraries.
@@ -138,6 +138,25 @@ An importable sample flow is provided at `examples/demo-flow.json`.
 - [ ] **Responsive layout:** Resize viewport below `640px` and confirm the popover stacks vertically without horizontal overflow and remains touch-friendly.
 - [ ] **Per-Client persistence:** Select a range & refresh interval in Per-Client mode, reload the page, and confirm restoration from `localStorage`.
 - [ ] **Built-in themes:** Verify legibility, border contrast, active/hover states, and native date/time inputs across **Light, Dark, Dracula, Nord, and Sepia**.
+
+## Remote Access & Auth for Dashboard 2.0
+
+All features in this widget work 100% standalone and offline. If you need secure remote access to your self-hosted Node-RED Editor and Dashboard 2.0 without port forwarding or `settings.js` edits—plus per-page RBAC and `msg._client.user` identity—check out **[NR Connect](https://nr-connect.com/)** (`@nr-connect/node-red`), a zero-config companion plugin I built.
+
+## More Dashboard 2.0 Nodes
+
+- **[ui-map](https://github.com/cgjgh/node-red-dashboard-2-ui-map)** — Native interactive Leaflet map with tracks, geofences, and heatmaps
+- **[ui-media](https://github.com/cgjgh/node-red-dashboard-2-ui-media)** — Image, MJPEG, video, gallery/carousel, and AI/CV overlay viewer
+- **[ui-svg](https://github.com/cgjgh/node-red-dashboard-2-ui-svg)** — Two-way interactive SVG & floorplan widget with declarative bindings
+- **[ui-scheduler](https://github.com/cgjgh/node-red-dashboard-2-ui-scheduler)** — Multi-language Dashboard 2.0 schedule & solar/cron builder
+- **[ui-state-timeline](https://github.com/cgjgh/node-red-dashboard-2-ui-state-timeline)** — State history timeline visualization
+- **[ui-slide-confirm](https://github.com/cgjgh/node-red-dashboard-2-ui-slide-confirm)** — Slide-to-confirm safety control
+
+## Support
+
+If you find this node useful, supporting my Node-RED Dashboard 2.0 development helps fund new widgets, features, and maintenance:
+
+[![Buy Me A Coffee](https://cdn.buymeacoffee.com/buttons/v2/arial-blue.png)](https://www.buymeacoffee.com/cgjgh)
 
 ## License
 
