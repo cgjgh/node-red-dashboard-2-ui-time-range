@@ -1,8 +1,27 @@
 # @cgjgh/node-red-dashboard-2-ui-time-range
 
+[![npm version](https://img.shields.io/npm/v/%40cgjgh%2Fnode-red-dashboard-2-ui-time-range)](https://www.npmjs.com/package/@cgjgh/node-red-dashboard-2-ui-time-range)
+[![CI](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/actions/workflows/ci.yml/badge.svg)](https://github.com/cgjgh/node-red-dashboard-2-ui-time-range/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Dashboard 2.0](https://img.shields.io/badge/FlowFuse-Dashboard%202.0-4F46E5)](https://dashboard.flowfuse.com/)
+
 A Grafana-style time range selector and auto-refresh toolbar widget for **FlowFuse Dashboard 2.0** (`@flowfuse/node-red-dashboard`).
 
 Designed to drive time-series dashboards—`ui-state-timeline`, core `ui-chart`, `ui-map`, `ui-media`, InfluxDB, TimescaleDB, and SQL queries—with zero external runtime dependencies and 100% offline/air-gapped bundling.
+
+![ui-time-range dark theme split popover preview](https://raw.githubusercontent.com/cgjgh/node-red-dashboard-2-ui-time-range/main/assets/preview-dark.png)
+
+## Previews
+
+### Header Bar Mode (Light Theme)
+
+Teleported directly into Dashboard 2.0's `#app-bar-actions` slot with the auto-refresh interval menu open:
+
+![ui-time-range header bar light theme preview](https://raw.githubusercontent.com/cgjgh/node-red-dashboard-2-ui-time-range/main/assets/preview-header-light.png)
+
+### Node & Flow Overview
+
+![ui-time-range Node-RED flow overview](https://raw.githubusercontent.com/cgjgh/node-red-dashboard-2-ui-time-range/main/assets/node-flow.png)
 
 ## Features
 
